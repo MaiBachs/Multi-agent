@@ -1,0 +1,114 @@
+# ============================================================
+# Agentverse Local Multi-Agent System — Docker Compose
+# ============================================================
+# Orchestrates the full stack locally:
+#
+#   agentverse   — Main orchestrator (port 9000 REST API)
+#   file-tool    — MCP file operations server  (port 8001)
+#   http-tool    — MCP HTTP API proxy          (port 8002)
+#   db-tool      — MCP SQLite database server  (port 8003)
+#
+# Usage:
+#   docker compose up --build          # first run
+#   docker compose up                  # subsequent runs
+#   docker compose down                # stop all
+#
+# Scale a service:
+#   docker compose up --scale agentverse=2
+# ============================================================
+
+version: "3.9"
+
+# ── Shared configs ────────────────────────────────────────────────────────────
+x-common-env: &common-env
+  env_file: .env
+  restart: unless-stopped
+
+x-healthcheck: &default-healthcheck
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 5s
+
+
+services:
+
+  # ── MCP File Tool Server ─────────────────────────────────────────────────
+  file-tool:
+    <<: *common-env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m tools.file_tool
+    ports:
+      - "8001:8001"
+    volumes:
+      - workspace:/app/workspace
+    environment:
+      FILE_TOOL_PORT: "8001"
+      FILE_TOOL_BASE_DIR: "/app/workspace"
+    healthcheck:
+      <<: *default-healthcheck
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+
+  # ── MCP HTTP API Tool Server ─────────────────────────────────────────────
+  http-tool:
+    <<: *common-env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m tools.http_api_tool
+    ports:
+      - "8002:8002"
+    environment:
+      HTTP_TOOL_PORT: "8002"
+      HTTP_TOOL_TIMEOUT: "10"
+      ALLOWED_DOMAINS: ""     # empty = allow all
+    healthcheck:
+      <<: *default-healthcheck
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+
+  # ── MCP SQLite DB Tool Server ────────────────────────────────────────────
+  db-tool:
+    <<: *common-env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m tools.db_tool
+    ports:
+      - "8003:8003"
+    volumes:
+      - workspace:/app/workspace
+    environment:
+      DB_TOOL_PORT: "8003"
+      DB_TOOL_PATH: "/app/workspace/agent_db.sqlite"
+    healthcheck:
+      <<: *default-healthcheck
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+
+  # ── Main Agentverse System ────────────────────────────────────────────────
+  agentverse:
+    <<: *common-env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python main.py --log-format json
+    volumes:
+      - workspace:/app/workspace
+    depends_on:
+      file-tool:
+        condition: service_healthy
+      http-tool:
+        condition: service_healthy
+      db-tool:
+        condition: service_healthy
+    environment:
+      FILE_TOOL_URL: "http://file-tool:8001"
+      HTTP_TOOL_URL: "http://http-tool:8002"
+      DB_TOOL_URL:   "http://db-tool:8003"
+
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  workspace:
+    driver: local

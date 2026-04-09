@@ -1,0 +1,10 @@
+{
+  "last_result_demo-session": {
+    "key": "last_result_demo-session",
+    "value": "## Apple Q3 2023 Financial Report Analysis - Synthesis\n\nThis document synthesizes the outputs from multiple specialist agents to produce a comprehensive report on the analysis of Apple’s Q3 2023 financial report.\n\n**1. Workflow Overview:**\n\nThe analysis follows a sequential workflow, as defined by the `planner_agent`, comprising the following key stages:\n\n*   **Data Extraction:** Identifying and extracting relevant financial data from the Apple Q3 2023 financial report (required capability: data",
+    "category": "results",
+    "created_at": "2026-04-09T08:01:44.583849+00:00",
+    "updated_at": "2026-04-09T08:06:50.757481+00:00",
+    "metadata": {}
+  }
+}

@@ -1,0 +1,101 @@
+# ============================================================
+# Agentverse Local Multi-Agent System — Central Configuration
+# ============================================================
+
+# --- LLM Provider ---
+# Change 'provider' to switch between LLMs. No code changes needed.
+# Options: gemini | claude | ollama
+llm:
+  provider: openrouter
+  gemini:
+    model: gemini-2.0-flash
+    temperature: 0.7
+    max_output_tokens: 2048
+  claude:
+    model: claude-3-5-sonnet-20241022
+    temperature: 0.7
+    max_tokens: 2048
+  ollama:
+    base_url: http://localhost:11434
+    model: llama3.2
+    temperature: 0.7
+  openrouter:
+    model: "openrouter/free"
+    temperature: 0.7
+    max_tokens: 2048
+
+# --- Orchestrator ---
+orchestrator:
+  name: summoner_agent
+  max_retries: 3
+  timeout_seconds: 60
+  delegation_strategy: capability_match   # capability_match | round_robin
+
+# --- Agents ---
+agents:
+  planner:
+    name: planner_agent
+    cooldown_seconds: 0          # no cooldown for planner
+  summarizer:
+    name: summarizer_agent
+    cooldown_seconds: 30
+  extractor:
+    name: extractor_agent
+    cooldown_seconds: 30
+  memory:
+    name: memory_agent
+    cooldown_seconds: 0
+  merger:
+    name: merger_agent
+    cooldown_seconds: 0
+
+# --- Workflows ---
+workflows:
+  sequential:
+    description: "Steps run one-after-another, output of N feeds into N+1"
+  parallel:
+    description: "All tasks run concurrently via asyncio.gather"
+    max_concurrent: 1
+  loop:
+    description: "Iterates until stop_condition or max_iterations"
+    default_max_iterations: 5
+
+# --- MCP Tool Servers (run as separate processes) ---
+tools:
+  file_tool:
+    port: 8001
+    base_dir: ./workspace         # sandbox directory for file ops
+  http_api_tool:
+    port: 8002
+    allowed_domains: []           # empty = allow all. add domains to restrict
+    timeout_seconds: 10
+  db_tool:
+    port: 8003
+    db_path: ./workspace/agent_db.sqlite
+
+# --- Memory ---
+memory:
+  short_term:
+    max_messages: 20              # sliding window size per session
+  long_term:
+    storage_path: ./workspace/memory_store.json
+    max_entries: 1000
+
+# --- Logging ---
+logging:
+  level: INFO                     # DEBUG | INFO | WARNING | ERROR
+  format: json                    # json | text
+  output: stdout                  # stdout | file
+  log_file: ./workspace/agent.log
+
+# --- Plugins ---
+plugins:
+  cooldown:
+    enabled: true
+    default_cooldown_seconds: 30
+  retry:
+    enabled: true
+    max_retries: 3
+    backoff_factor: 2.0           # exponential: 1s, 2s, 4s
+  logging:
+    enabled: true
